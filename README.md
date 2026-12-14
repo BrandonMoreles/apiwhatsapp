@@ -77,20 +77,21 @@ Si la API corre como servicio (sin terminal a la vista), abre `http://TU_SERVIDO
 
 ## Despliegue
 
-Necesita un proceso que corra siempre y una carpeta persistente para la sesión (`auth/`). Corre **una sola instancia**: WhatsApp solo permite una conexión por sesión vinculada.
+Necesita un proceso que corra siempre y una carpeta persistente para la sesión de WhatsApp. Corre **una sola instancia**: WhatsApp solo permite una conexión por sesión vinculada.
 
-### Con Docker (recomendado, p. ej. con JarDock)
+### Con Node (así se despliega con JarDock)
+
+- Instalar y compilar: `npm ci && npm run build`
+- Arrancar: `npm start` (corre `node dist/index.js`)
+- Puerto: `3000` (variable `PORT`)
+- `.env` en la carpeta de la app, a partir de `.env.example`, con `API_KEY` y `OTP_SECRET` largos y aleatorios. Para generarlos: `openssl rand -hex 32`
+- Pon `AUTH_DIR` en una ruta **fuera** de la carpeta que se redespliega (p. ej. `AUTH_DIR=/home/joel/apiwhatsapp-data/auth`) para no tener que escanear el QR después de cada despliegue.
+
+### Con Docker (opcional)
 
 ```bash
-cp .env.example .env      # pon API_KEY y OTP_SECRET largos y aleatorios
+cp .env.example .env
 docker compose up -d --build
 ```
 
-La sesión se guarda en `./data/auth` (volumen `/data` dentro del contenedor), así que sobrevive a reinicios y redespliegues. El contenedor tiene healthcheck contra `/health`.
-
-### Sin Docker
-
-```bash
-npm ci && npm run build
-npm start                 # o con pm2: pm2 start dist/index.js --name apiwhatsapp
-```
+La sesión se guarda en `./data/auth`.
