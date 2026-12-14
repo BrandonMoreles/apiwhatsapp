@@ -1,4 +1,5 @@
 import Fastify, { type FastifyInstance } from 'fastify';
+import QRCode from 'qrcode';
 import { timingSafeEqual } from 'node:crypto';
 import type { OtpService } from './otp.js';
 import { normalizeMxPhone } from './phone.js';
@@ -29,10 +30,29 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
 
   app.addHook('onRequest', async (req, reply) => {
     if (req.url === '/health') return;
-    const key = req.headers['x-api-key'];
+    // /qr se abre desde el navegador, así que acepta la clave también como ?key=
+    const queryKey = req.routeOptions.url === '/qr' ? (req.query as { key?: unknown }).key : undefined;
+    const key = req.headers['x-api-key'] ?? queryKey;
     if (typeof key !== 'string' || !safeEqual(key, deps.apiKey)) {
       return reply.code(401).send({ ok: false, error: 'unauthorized' });
     }
+  });
+
+  // Página para vincular WhatsApp desde el navegador (útil cuando corre como servicio sin terminal).
+  app.get('/qr', async (_req, reply) => {
+    reply.header('cache-control', 'no-store').type('text/html; charset=utf-8');
+    const page = (body: string, refresh: boolean) =>
+      `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">` +
+      (refresh ? '<meta http-equiv="refresh" content="10">' : '') +
+      `<title>Vincular WhatsApp</title><style>body{font-family:system-ui,sans-serif;max-width:420px;margin:40px auto;padding:0 16px;text-align:center}svg{width:100%;max-width:320px}</style></head><body>${body}</body></html>`;
+    if (deps.sender.isReady()) return page('<h1>✅ WhatsApp conectado</h1><p>Ya puedes enviar códigos.</p>', false);
+    const qr = deps.sender.currentQr?.();
+    if (!qr) return page('<h1>Esperando QR…</h1><p>WhatsApp todavía no entrega un código. Esta página se recarga sola.</p>', true);
+    const svg = await QRCode.toString(qr, { type: 'svg', margin: 2 });
+    return page(
+      `<h1>Vincular WhatsApp</h1>${svg}<p>En el teléfono del número que enviará los códigos: WhatsApp &gt; <b>Dispositivos vinculados</b> &gt; <b>Vincular dispositivo</b>, y escanea. El QR cambia cada ~20 s; la página se recarga sola.</p>`,
+      true,
+    );
   });
 
   const phoneSchema = { type: 'string', minLength: 8, maxLength: 20 } as const;

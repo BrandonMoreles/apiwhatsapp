@@ -60,3 +60,24 @@ test('400 con número inválido', async () => {
   const r = await app.inject({ method: 'POST', url: '/otp/send', headers: h, payload: { phone: '+1 555 123 4567' } });
   assert.equal(r.statusCode, 400);
 });
+
+test('/qr pide la clave y la acepta por ?key=', async () => {
+  const { app } = setup({ isReady: () => false, currentQr: () => 'qr-de-prueba' });
+  const noKey = await app.inject({ method: 'GET', url: '/qr' });
+  assert.equal(noKey.statusCode, 401);
+  const r = await app.inject({ method: 'GET', url: '/qr?key=k' });
+  assert.equal(r.statusCode, 200);
+  assert.match(r.body, /<svg/);
+});
+
+test('/qr indica conectado cuando ya está vinculado', async () => {
+  const { app } = setup();
+  const r = await app.inject({ method: 'GET', url: '/qr', headers: h });
+  assert.match(r.body, /conectado/);
+});
+
+test('?key= no sirve fuera de /qr', async () => {
+  const { app } = setup();
+  const r = await app.inject({ method: 'POST', url: '/otp/send?key=k', payload: { phone: '5512345678' } });
+  assert.equal(r.statusCode, 401);
+});

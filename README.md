@@ -71,6 +71,27 @@ Respuesta `200`: `{"ok":true,"verified":true}`
 - Pausa aleatoria de 1.5 a 4 s entre mensajes para parecer menos automatizado.
 - Llama a esta API **desde tu backend**, nunca desde el navegador o la app móvil (expondrías la API key).
 
+## Vincular WhatsApp desde el navegador
+
+Si la API corre como servicio (sin terminal a la vista), abre `http://TU_SERVIDOR:3000/qr?key=TU_API_KEY` en el navegador y escanea el QR desde el teléfono (WhatsApp > Dispositivos vinculados > Vincular dispositivo). La página se recarga sola y muestra "WhatsApp conectado" cuando termina. También puedes mandar la clave en el header `x-api-key`.
+
 ## Despliegue
 
-Necesita un proceso que corra siempre (VPS, Railway, Render con disco persistente, etc.) y una carpeta persistente para `auth/`. Corre **una sola instancia**: WhatsApp solo permite una conexión por sesión vinculada.
+Necesita un proceso que corra siempre y una carpeta persistente para la sesión de WhatsApp. Corre **una sola instancia**: WhatsApp solo permite una conexión por sesión vinculada.
+
+### Con Node (así se despliega con JarDock)
+
+- Instalar y compilar: `npm ci && npm run build`
+- Arrancar: `npm start` (corre `node dist/index.js`)
+- Puerto: `3000` (variable `PORT`)
+- `.env` en la carpeta de la app, a partir de `.env.example`, con `API_KEY` y `OTP_SECRET` largos y aleatorios. Para generarlos: `openssl rand -hex 32`
+- Pon `AUTH_DIR` en una ruta **fuera** de la carpeta que se redespliega (p. ej. `AUTH_DIR=/home/joel/apiwhatsapp-data/auth`) para no tener que escanear el QR después de cada despliegue.
+
+### Con Docker (opcional)
+
+```bash
+cp .env.example .env
+docker compose up -d --build
+```
+
+La sesión se guarda en `./data/auth`.

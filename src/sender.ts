@@ -3,6 +3,8 @@ export interface MessageSender {
   isReady(): boolean;
   /** phone en formato 52XXXXXXXXXX. Lanza NotOnWhatsAppError si el número no tiene WhatsApp. */
   sendText(phone: string, text: string): Promise<void>;
+  /** QR pendiente de escanear (texto crudo), si el canal lo usa. */
+  currentQr?(): string | undefined;
 }
 
 export class NotOnWhatsAppError extends Error {
