@@ -13,6 +13,7 @@ export class BaileysSender implements MessageSender {
   private ready = false;
   private queue: ThrottledQueue;
   private stopped = false;
+  private qr?: string;
 
   constructor(
     private authDir: string,
@@ -24,6 +25,10 @@ export class BaileysSender implements MessageSender {
 
   isReady() {
     return this.ready;
+  }
+
+  currentQr() {
+    return this.ready ? undefined : this.qr;
   }
 
   async start(): Promise<void> {
@@ -39,11 +44,13 @@ export class BaileysSender implements MessageSender {
     sock.ev.on('creds.update', saveCreds);
     sock.ev.on('connection.update', (u) => {
       if (u.qr) {
+        this.qr = u.qr;
         this.logger.info('Escanea este QR con WhatsApp > Dispositivos vinculados');
         qrcode.generate(u.qr, { small: true });
       }
       if (u.connection === 'open') {
         this.ready = true;
+        this.qr = undefined;
         this.logger.info('WhatsApp conectado');
       }
       if (u.connection === 'close') {

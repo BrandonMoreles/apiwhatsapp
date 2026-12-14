@@ -1,0 +1,12 @@
+services:
+  apiwhatsapp:
+    build: .
+    container_name: apiwhatsapp
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      AUTH_DIR: /data/auth
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./data:/data

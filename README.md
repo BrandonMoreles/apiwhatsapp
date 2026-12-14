@@ -71,6 +71,26 @@ Respuesta `200`: `{"ok":true,"verified":true}`
 - Pausa aleatoria de 1.5 a 4 s entre mensajes para parecer menos automatizado.
 - Llama a esta API **desde tu backend**, nunca desde el navegador o la app móvil (expondrías la API key).
 
+## Vincular WhatsApp desde el navegador
+
+Si la API corre como servicio (sin terminal a la vista), abre `http://TU_SERVIDOR:3000/qr?key=TU_API_KEY` en el navegador y escanea el QR desde el teléfono (WhatsApp > Dispositivos vinculados > Vincular dispositivo). La página se recarga sola y muestra "WhatsApp conectado" cuando termina. También puedes mandar la clave en el header `x-api-key`.
+
 ## Despliegue
 
-Necesita un proceso que corra siempre (VPS, Railway, Render con disco persistente, etc.) y una carpeta persistente para `auth/`. Corre **una sola instancia**: WhatsApp solo permite una conexión por sesión vinculada.
+Necesita un proceso que corra siempre y una carpeta persistente para la sesión (`auth/`). Corre **una sola instancia**: WhatsApp solo permite una conexión por sesión vinculada.
+
+### Con Docker (recomendado, p. ej. con JarDock)
+
+```bash
+cp .env.example .env      # pon API_KEY y OTP_SECRET largos y aleatorios
+docker compose up -d --build
+```
+
+La sesión se guarda en `./data/auth` (volumen `/data` dentro del contenedor), así que sobrevive a reinicios y redespliegues. El contenedor tiene healthcheck contra `/health`.
+
+### Sin Docker
+
+```bash
+npm ci && npm run build
+npm start                 # o con pm2: pm2 start dist/index.js --name apiwhatsapp
+```
